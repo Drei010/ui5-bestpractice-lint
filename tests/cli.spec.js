@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { execFileSync } = require('node:child_process');
 const { join } = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { symlinkSync, readFileSync } = require('node:fs');
 const { project } = require('./project');
 const { name, version } = require('../package.json');
@@ -185,6 +186,32 @@ Checked 3 files. 1 error, 2 warnings.
   expect(colored.json()).toEqual(app.json());
   expect(colored.run('webapp/clean.js').stdout).toBe('Checked 1 file. 0 errors, 0 warnings.\n');
   expect(project(info, {}, { NO_COLOR: '1' }).run().stdout).toBe(plain);
+});
+
+test('links only the visible line and column to the correct file for every finding', ({}, info) => {
+  const app = project(info, {
+    'webapp/A #50% 猫.js': 'console.log(1);\n  missing();',
+    'webapp/B.js': '\n\n    console.log(2);',
+  });
+  const linked = project(info, {}, { FORCE_HYPERLINK: '1', FORCE_COLOR: '1' });
+  const result = linked.run();
+  expect(result.status).toBe(1);
+  const root = 'vscode://file' + pathToFileURL(join(app.cwd, 'webapp')).pathname;
+  const targets = [];
+  const visible = result.stdout.replace(/\x1b\]8;;([^\x1b]+)\x1b\\(\d+:\d+)\x1b\]8;;\x1b\\/g,
+    (_, url, position) => {
+      targets.push([url, position]);
+      return position;
+    });
+  expect(targets).toEqual([
+    [root + '/A%20%2350%25%20%E7%8C%AB.js:1:1', '1:1'],
+    [root + '/A%20%2350%25%20%E7%8C%AB.js:2:3', '2:3'],
+    [root + '/B.js:3:5', '3:5'],
+  ]);
+  expect(visible).toBe(project(info, {}, { FORCE_COLOR: '1' }).run().stdout);
+  expect(linked.json()).toEqual(app.json());
+  expect(app.run().stdout).not.toContain('\x1b');
+  expect(project(info, {}, { FORCE_HYPERLINK: '0' }).run().stdout).toBe(app.run().stdout);
 });
 
 test('handles help, version, invalid options, bad paths, empty scans and invalid UTF-8', ({}, info) => {

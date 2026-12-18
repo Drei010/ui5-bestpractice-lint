@@ -3,6 +3,7 @@
 
 const { existsSync, lstatSync, readFileSync, readdirSync } = require('node:fs');
 const { basename, dirname, join, relative, resolve, sep } = require('node:path');
+const { pathToFileURL } = require('node:url');
 const { parseArgs } = require('node:util');
 const { name, version } = require('../package.json');
 const defaultPolicy = `.${name}.json`;
@@ -98,20 +99,25 @@ function main() {
   if (values.format === 'json') {
     console.log(JSON.stringify({ filesChecked: files.size, errors, warnings, findings }, null, 2));
   } else {
-    const { NO_COLOR, FORCE_COLOR, TERM } = process.env;
-    const color = !NO_COLOR && (FORCE_COLOR === undefined
-      ? process.stdout.isTTY && TERM !== 'dumb'
-      : FORCE_COLOR !== '0');
+    const { NO_COLOR, FORCE_COLOR, FORCE_HYPERLINK, TERM } = process.env;
+    const terminal = process.stdout.isTTY && TERM !== 'dumb';
+    const color = !NO_COLOR && (FORCE_COLOR === undefined ? terminal : FORCE_COLOR !== '0');
+    const links = FORCE_HYPERLINK === undefined ? terminal : FORCE_HYPERLINK === '1';
     let lastFile;
+    let target;
     for (const f of findings) {
       if (f.file !== lastFile) {
         if (lastFile) console.log();
         console.log(f.file + '\n');
         lastFile = f.file;
+        if (links) target = 'vscode://file' + pathToFileURL(f.file).pathname;
       }
+      const position = `${f.line}:${f.column}`;
+      // OSC 8 keeps the absolute editor URL behind the visible line and column.
+      const location = links ? `\x1b]8;;${target}:${position}\x1b\\${position}\x1b]8;;\x1b\\` : position;
       const status = `(${f.severity})`;
       const label = color ? `\x1b[${f.severity === 'error' ? 31 : 33}m${status}\x1b[39m` : status;
-      console.log(`        ${f.line}:${f.column} ${label} ${f.rule}  ${f.message}`);
+      console.log(`        ${location} ${label} ${f.rule}  ${f.message}`);
     }
     if (findings.length) console.log();
     const count = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;

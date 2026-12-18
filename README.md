@@ -4,10 +4,10 @@ Check SAPUI5 and OpenUI5 projects for 58 best practices across JavaScript, TypeS
 
 ## Install and run
 
-Use Node.js 20 or newer. Copy `ui5-bestpractice-lint-0.2.1.tgz` into your app directory and run these commands there. If npm reports `ENOENT`, check the path with `ls -l ./ui5-bestpractice-lint-0.2.1.tgz` or pass the archive’s absolute path. The archive contains the compiled engine and has no npm runtime dependencies.
+Use Node.js 20 or newer. Copy `ui5-bestpractice-lint-0.2.2.tgz` into your app directory and run these commands there. If npm reports `ENOENT`, check the path with `ls -l ./ui5-bestpractice-lint-0.2.2.tgz` or pass the archive’s absolute path. The archive contains the compiled engine and has no npm runtime dependencies.
 
 ```sh
-npm install -D ./ui5-bestpractice-lint-0.2.1.tgz
+npm install -D ./ui5-bestpractice-lint-0.2.2.tgz
 npx ui5-bestpractice-lint webapp
 ```
 
@@ -20,7 +20,11 @@ npx ui5-bestpractice-lint --strict webapp
 npx ui5-bestpractice-lint --format json webapp > ui5-findings.json
 ```
 
-Text output groups findings by file. Each row shows the line and column, status, rule and description. Terminals show `(error)` in red and `(warning)` in yellow. Redirected output is plain by default. Set `NO_COLOR=1` to disable colors or `FORCE_COLOR=1` to enable them in a pipe. JSON always stays plain.
+Text output groups findings by file. Each row shows the line and column, status, rule and description. Terminals show `(error)` in red and `(warning)` in yellow.
+
+In the [VS Code terminal](https://code.visualstudio.com/docs/terminal/basics#_links), **Cmd+click** a location such as `1:23` on macOS (**Ctrl+click** on Windows or Linux) to open the file at that line and column. The terminal must support OSC 8 hyperlinks and the [VS Code URL handler](https://code.visualstudio.com/docs/configure/command-line#_opening-vs-code-with-urls). If the terminal displays plain text, use VS Code’s integrated terminal and rerun the command.
+
+Redirected output is plain by default. Set `NO_COLOR=1` to disable colors or `FORCE_COLOR=1` to enable them in a pipe. Use `FORCE_HYPERLINK=0` to disable links or `FORCE_HYPERLINK=1` to include them when piping text. Link targets include the absolute local file path. JSON always stays plain.
 
 For example, `<Button xmlns="sap.m" text="Save" press="onSave"/>` produces these warnings.
 

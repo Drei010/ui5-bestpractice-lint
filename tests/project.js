@@ -16,7 +16,7 @@ function project(info, files, env = {}) {
   function run(...args) {
     const result = spawnSync(process.execPath, [cli, ...args], {
       cwd, encoding: 'utf8',
-      env: { ...process.env, NO_COLOR: undefined, FORCE_COLOR: undefined, ...env },
+      env: { ...process.env, NO_COLOR: undefined, FORCE_COLOR: undefined, FORCE_HYPERLINK: undefined, ...env },
     });
     if (result.error) throw result.error;
     return result;
