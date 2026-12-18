@@ -1,0 +1,26 @@
+[package]
+name = "ui5-bestpractice-lint"
+version = "0.2.1"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = "debuginfo"
+
+[dependencies]
+cssparser = "0.38.0"
+html5gum = { version = "0.9.2", default-features = false }
+oxc_allocator = "0.163.0"
+oxc_ast = "0.163.0"
+oxc_parser = { version = "0.163.0", default-features = false }
+oxc_semantic = "0.163.0"
+oxc_span = "0.163.0"
+roxmltree = "0.21.3"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["raw_value"] }
+wasm-bindgen = "=0.2.130"

@@ -1,0 +1,26 @@
+{
+  "name": "ui5-bestpractice-lint",
+  "version": "0.2.1",
+  "description": "A Rust-powered CLI for checking SAPUI5 and OpenUI5 best practices",
+  "bin": {
+    "ui5-bestpractice-lint": "bin/ui5-bestpractice-lint.cjs"
+  },
+  "files": [
+    "bin/ui5-bestpractice-lint.cjs",
+    "pkg/engine.js",
+    "pkg/engine_bg.wasm",
+    "THIRD_PARTY_NOTICES.txt"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "prepack": "npm run build",
+    "pretest": "npm run build",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}

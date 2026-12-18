@@ -1,0 +1,12 @@
+node_modules/
+target/
+.tools/
+pkg/
+*.tgz
+ui5-lint-report.json
+ui5-findings.json
+test-screenshots/
+playwright-report/
+test-results/
+.playwright-cli/
+.DS_Store
