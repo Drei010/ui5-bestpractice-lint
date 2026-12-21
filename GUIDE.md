@@ -6,6 +6,8 @@ Check SAPUI5 and OpenUI5 projects for 58 best practices across JavaScript, TypeS
 
 Install with `npm install -D ui5-bestpractice-lint` using Node.js 20 or later. You can pass multiple files or directories. The default is the current directory.
 
+After installation, `npx uilint` is shorthand for `npx ui5-bestpractice-lint`. Both commands use the same options and configuration.
+
 ```sh
 npx ui5-bestpractice-lint app/*/webapp
 npx ui5-bestpractice-lint webapp/controller webapp/view

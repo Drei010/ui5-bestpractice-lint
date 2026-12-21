@@ -11,7 +11,7 @@ npm install -D ui5-bestpractice-lint
 npx ui5-bestpractice-lint webapp
 ```
 
-For multiple apps in a CAP project, run `npx ui5-bestpractice-lint app/*/webapp`.
+After installation, use `npx uilint webapp` as a shortcut or `npx uilint app/*/webapp` for multiple CAP apps. The npm package named `uilint` is a different tool.
 
 ## Example
 

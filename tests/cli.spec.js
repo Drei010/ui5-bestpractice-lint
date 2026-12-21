@@ -225,7 +225,7 @@ test('handles help, version, invalid options, bad paths, empty scans and invalid
   expect(app.run()).toMatchObject({ status: 2, stderr: expect.stringContaining('broken.ts') });
 });
 
-test('installs the npm archive offline without install scripts and runs the installed binary', ({}, info) => {
+test('installs the npm archive offline without install scripts and runs both CLI names', ({}, info) => {
   const app = project(info, {
     'package.json': '{"name":"consumer","private":true}',
     'webapp/Main.js': 'sap.ui.define([], () => ({}));',
@@ -246,4 +246,5 @@ test('installs the npm archive offline without install scripts and runs the inst
   app.write('webapp/css/style.css', '.sapMText { color: red }');
   const flagged = execFileSync('npm', ['exec', '--', name, '--format', 'json', 'webapp'], install);
   expect(JSON.parse(flagged).findings.map(f => f.rule)).toContain('css-control-class');
+  expect(execFileSync('npx', ['uilint', '--format', 'json', 'webapp'], install)).toBe(flagged);
 });

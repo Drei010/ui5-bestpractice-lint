@@ -9,6 +9,7 @@ const { name, version } = require('../package.json');
 const defaultPolicy = `.${name}.json`;
 
 const help = `Usage: ${name} [options] [file or directory ...]
+       uilint [options] [file or directory ...]
 
 Check SAPUI5 and OpenUI5 code. The default directory is the current directory.
 
