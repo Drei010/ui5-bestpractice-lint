@@ -160,6 +160,52 @@ test('skips generated files, symlinks, dependencies and overlapping inputs', ({}
   expect(app.run('webapp/a.js').stdout).toContain('        1:16 (warning) no-get-core  ');
 });
 
+test('finds a nested filename and treats extensionless names as folders', ({}, info) => {
+  const file = 'app/shop/webapp/controller/main.controller.js';
+  const app = project(info, {
+    [file]: 'console.log(1);',
+    'app/shop/webapp/controller/detail/other.controller.js': 'missing();',
+    'app/shop/webapp/model/data.js': 'anotherError();',
+    'app/shop/webapp/controller.js': 'wrongTarget();',
+    'node_modules/example/controller/main.controller.js': 'ignored();',
+    'dist/controller/main.controller.js': 'ignored();',
+    '.hidden/controller/main.controller.js': 'ignored();',
+  });
+  symlinkSync(app.cwd, join(app.cwd, 'loop'), 'junction');
+  const single = app.json('main.controller.js');
+  expect(single).toEqual(app.json(file));
+  expect(single).toMatchObject({ filesChecked: 1, errors: 0, findings: [{ file, rule: 'no-console-log' }] });
+  expect(app.run('main.controller.js').stdout).toBe(app.run(file).stdout);
+  expect(app.run('--strict', 'main.controller.js').status).toBe(1);
+  const folder = app.json('controller');
+  expect(folder).toEqual(app.json('app/shop/webapp/controller'));
+  expect(folder).toMatchObject({ filesChecked: 2, errors: 1 });
+  expect(app.json('controller', 'main.controller.js', file)).toEqual(folder);
+  expect(app.run('main')).toMatchObject({ status: 2, stderr: expect.stringContaining('folder') });
+});
+
+test('lists duplicate names, respects direct paths and never broadens a missing path', ({}, info) => {
+  const app = project(info, {
+    'b/controller/main.js': 'missing();',
+    'a/controller/main.js': 'console.log(1);',
+  });
+  for (const input of ['main.js', 'controller']) {
+    const result = app.run(input);
+    expect(result).toMatchObject({ status: 2, stdout: '' });
+    expect(result.stderr).toContain('a/controller');
+    expect(result.stderr).toContain('b/controller');
+  }
+  expect(app.run('a/controller/main.js').status).toBe(0);
+  expect(app.run('b/controller').status).toBe(1);
+  app.write('main.js', 'sap.ui.define([], () => ({}));');
+  app.write('controller/clean.js', 'sap.ui.define([], () => ({}));');
+  for (const input of ['main.js', 'controller']) {
+    expect(app.json(input)).toMatchObject({ filesChecked: 1, findings: [] });
+  }
+  expect(app.run('missing/main.js')).toMatchObject({ status: 2, stdout: '' });
+  expect(app.run('missing.js')).toMatchObject({ status: 2, stderr: expect.stringContaining('file') });
+});
+
 test('groups findings under each file and colors only the status in text output', ({}, info) => {
   const files = {
     'webapp/b.js': 'console.log(2);',
@@ -247,4 +293,6 @@ test('installs the npm archive offline without install scripts and runs both CLI
   const flagged = execFileSync('npm', ['exec', '--', name, '--format', 'json', 'webapp'], install);
   expect(JSON.parse(flagged).findings.map(f => f.rule)).toContain('css-control-class');
   expect(execFileSync('npx', ['uilint', '--format', 'json', 'webapp'], install)).toBe(flagged);
+  expect(execFileSync('npx', ['uilint', '--format', 'json', 'Main.js'], install)).toBe(output);
+  expect(execFileSync('npx', ['uilint', 'css'], install)).toContain('Checked 1 file.');
 });

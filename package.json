@@ -1,6 +1,6 @@
 {
   "name": "ui5-bestpractice-lint",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "A Rust-powered CLI for checking SAPUI5 and OpenUI5 best practices",
   "repository": {
     "type": "git",

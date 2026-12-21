@@ -11,7 +11,13 @@ npm install -D ui5-bestpractice-lint
 npx ui5-bestpractice-lint webapp
 ```
 
-After installation, use `npx uilint webapp` as a shortcut or `npx uilint app/*/webapp` for multiple CAP apps. The npm package named `uilint` is a different tool.
+After installation, use `npx uilint` as a shortcut. The npm package named `uilint` is a different tool.
+
+- `npx uilint main.controller.js` finds and checks one file.
+- `npx uilint controller` finds a folder and checks its contents.
+- `npx uilint app/*/webapp` checks multiple CAP apps.
+
+Local paths take priority. If a name matches several paths, choose one from the list and rerun the command with that path.
 
 ## Example
 

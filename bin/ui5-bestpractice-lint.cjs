@@ -2,7 +2,7 @@
 'use strict';
 
 const { existsSync, lstatSync, readFileSync, readdirSync } = require('node:fs');
-const { basename, dirname, join, relative, resolve, sep } = require('node:path');
+const { basename, dirname, extname, join, relative, resolve, sep } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { parseArgs } = require('node:util');
 const { name, version } = require('../package.json');
@@ -12,6 +12,8 @@ const help = `Usage: ${name} [options] [file or directory ...]
        uilint [options] [file or directory ...]
 
 Check SAPUI5 and OpenUI5 code. The default directory is the current directory.
+Search by filename (main.controller.js) or folder name (controller).
+Use a relative or absolute path to select one of several matches.
 
   --format text|json  Group findings by file (default) or print JSON
   --strict            Fail on warnings as well as errors
@@ -31,23 +33,61 @@ function supported(file) {
     || /\.(?:css|view\.xml|fragment\.(?:xml|html|json)|[cm]?[jt]s|[jt]sx)$/.test(file);
 }
 
-function collect(path, files) {
-  const stat = lstatSync(path);
-  if (stat.isFile() && supported(basename(path))) {
-    files.add(path);
-    return;
-  }
-  if (!stat.isDirectory()) throw new Error('Unsupported input: ' + path);
-  for (const entry of readdirSync(path, { withFileTypes: true })) {
+function* walk(directory) {
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const { name } = entry;
     if (name.startsWith('.') || entry.isSymbolicLink()) continue;
-    const child = join(path, name);
+    const path = join(directory, name);
     if (entry.isDirectory()) {
-      if (!skipped.has(name)) collect(child, files);
+      if (skipped.has(name)) continue;
+      yield { path, name, kind: 'folder' };
+      yield* walk(path);
     } else if (entry.isFile() && supported(name) && !/(?:\.min|-preload)\.js$|\.d\.[cm]?ts$/.test(name)) {
-      files.add(child);
+      yield { path, name, kind: 'file' };
     }
   }
+}
+
+function collect(inputs) {
+  const files = new Set();
+  const folders = new Set();
+  const searches = new Map();
+  for (const input of inputs) {
+    const path = resolve(input);
+    const stat = lstatSync(path, { throwIfNoEntry: false });
+    if (stat?.isDirectory()) {
+      folders.add(path);
+    } else if (stat?.isFile() && supported(basename(path))) {
+      files.add(path);
+    } else if (basename(input) === input && (!stat || !extname(input))) {
+      searches.set(input, { kind: extname(input) ? 'file' : 'folder', matches: [] });
+    } else {
+      throw new Error((stat ? 'Unsupported input: ' : 'Path not found: ') + input);
+    }
+  }
+
+  // Resolve all bare names in one pass before reading any file contents.
+  if (searches.size) {
+    for (const entry of walk(process.cwd())) {
+      const search = searches.get(entry.name);
+      if (search?.kind === entry.kind) search.matches.push(entry.path);
+    }
+    for (const [name, { kind, matches }] of searches) {
+      if (!matches.length) throw new Error(`No matching ${kind} found for "${name}".`);
+      if (matches.length > 1) {
+        const paths = matches.map(path => relative(process.cwd(), path).split(sep).join('/')).sort();
+        throw new Error(`Multiple ${kind}s named "${name}". Specify a path:\n  ${paths.join('\n  ')}`);
+      }
+      if (kind === 'file') files.add(matches[0]);
+      else folders.add(matches[0]);
+    }
+  }
+  for (const directory of folders) {
+    for (const entry of walk(directory)) {
+      if (entry.kind === 'file') files.add(entry.path);
+    }
+  }
+  return files;
 }
 
 function main() {
@@ -65,8 +105,7 @@ function main() {
   if (values.version) return console.log(version);
   if (!['text', 'json'].includes(values.format)) throw new Error('Use --format text or --format json.');
 
-  const files = new Set();
-  for (const path of positionals.length ? positionals : ['.']) collect(resolve(path), files);
+  const files = collect(positionals.length ? positionals : ['.']);
   if (!files.size) throw new Error('No supported files found. Pass a UI5 project, directory or file.');
 
   const { Project } = require('../pkg/engine.js');

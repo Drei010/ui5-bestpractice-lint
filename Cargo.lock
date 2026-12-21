@@ -765,7 +765,7 @@ dependencies = [
 
 [[package]]
 name = "ui5-bestpractice-lint"
-version = "0.2.4"
+version = "0.2.5"
 dependencies = [
  "cssparser",
  "html5gum",

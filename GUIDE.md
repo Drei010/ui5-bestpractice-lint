@@ -8,6 +8,10 @@ Install with `npm install -D ui5-bestpractice-lint` using Node.js 20 or later. Y
 
 After installation, `npx uilint` is shorthand for `npx ui5-bestpractice-lint`. Both commands use the same options and configuration.
 
+Run `npx uilint main.controller.js` to check a single file or `npx uilint controller` to check a folder and its subfolders. If a name is missing from the current directory, the CLI searches below it for the exact filename or, for an extensionless name, the folder. Use the same capitalization as the file or folder.
+
+If multiple paths match, the CLI lists them and exits with code 2. Rerun with a path such as `npx uilint app/shop/webapp/controller/main.controller.js`. Explicit paths always select that location. For a folder whose name contains a dot, pass its path.
+
 ```sh
 npx ui5-bestpractice-lint app/*/webapp
 npx ui5-bestpractice-lint webapp/controller webapp/view

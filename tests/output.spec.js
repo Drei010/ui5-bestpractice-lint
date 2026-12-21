@@ -54,6 +54,7 @@ test('shows the actual CLI output before a fix, after a fix and for a missing fi
   }
 
   expect(await capture('before', 'webapp', 1)).toContain('no-sync-require');
+  expect(await capture('single-file', 'Main.js', 1)).toContain('Checked 1 file.');
   await expect(page.getByRole('link', { name: '3:9', exact: true }))
     .toHaveAttribute('href', /^vscode:\/\/file\/.*\/webapp\/Main\.js:3:9$/);
   app.write('webapp/Main.js', 'sap.ui.define(["sap/m/Button"], Button => ({ sRole: "guest", Button }));');
@@ -61,4 +62,6 @@ test('shows the actual CLI output before a fix, after a fix and for a missing fi
   expect(await capture('after', 'webapp', 0)).toContain('0 errors, 0 warnings');
   await expect(page.getByRole('link')).toHaveCount(0);
   expect(await capture('missing', 'missing.ts', 2)).toContain('missing.ts');
+  app.write('other/Main.js', '');
+  expect(await capture('ambiguous', 'Main.js', 2)).toContain('other/Main.js');
 });
